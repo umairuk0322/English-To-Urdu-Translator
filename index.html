@@ -1,0 +1,1444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="English to Urdu Translator — fast, simple, responsive." />
+<title>English → Urdu Translator</title>
+
+<!-- Optional Urdu-friendly web font (with robust fallbacks when offline) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+/* =========================================================
+   1. CSS VARIABLES & RESET
+   ========================================================= */
+:root {
+  --bg: #f7f8fc;
+  --surface: #ffffff;
+  --surface-alt: #f1f3f9;
+  --border: #e3e6ef;
+  --border-strong: #d3d7e3;
+  --text: #1a1f36;
+  --text-muted: #5b6378;
+  --text-soft: #8a92a6;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --primary-soft: #eef2ff;
+  --primary-ring: rgba(79, 70, 229, 0.25);
+  --success: #059669;
+  --success-soft: #ecfdf5;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --warning: #d97706;
+  --warning-soft: #fffbeb;
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+  --shadow: 0 4px 14px rgba(17, 24, 39, 0.06);
+  --shadow-lg: 0 12px 30px rgba(17, 24, 39, 0.08);
+  --radius-sm: 8px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-urdu: 'Noto Nastaliq Urdu', 'Noto Sans Arabic', 'Jameel Noori Nastaleeq', Arial, sans-serif;
+  --transition: 180ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+button { font-family: inherit; cursor: pointer; }
+textarea { font-family: inherit; }
+
+:focus-visible {
+  outline: 3px solid var(--primary-ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* =========================================================
+   2. LAYOUT
+   ========================================================= */
+.app {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+  flex: 1;
+}
+
+/* Header */
+.header {
+  text-align: center;
+  padding: 18px 8px 28px;
+}
+.header h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.header h1 .arrow {
+  color: var(--primary);
+  margin: 0 6px;
+  font-weight: 500;
+}
+.header p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.98rem;
+}
+
+/* Translator card */
+.translator-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  animation: cardIn 420ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Toolbar above panels */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.lang-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+.lang-label .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-soft);
+}
+
+.toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Panels grid */
+.panels {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  min-height: 320px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+}
+.panel:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-soft);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+  border-top-left-radius: var(--radius);
+  border-top-right-radius: var(--radius);
+}
+.panel-header .title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+.panel-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.panel-body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+textarea.text-input {
+  width: 100%;
+  flex: 1;
+  min-height: 220px;
+  padding: 16px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 1.05rem;
+  line-height: 1.7;
+  resize: vertical;
+}
+textarea.text-input::placeholder { color: var(--text-soft); }
+textarea.text-input:focus { outline: none; }
+
+/* Urdu output styling */
+.urdu-output {
+  width: 100%;
+  flex: 1;
+  min-height: 220px;
+  padding: 16px;
+  font-family: var(--font-urdu);
+  font-size: 1.35rem;
+  line-height: 2.2;
+  direction: rtl;
+  text-align: right;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+.urdu-output.empty {
+  color: var(--text-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  direction: ltr;
+}
+.urdu-output.empty svg {
+  opacity: 0.4;
+  margin-bottom: 10px;
+}
+
+.panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-alt);
+  border-bottom-left-radius: var(--radius);
+  border-bottom-right-radius: var(--radius);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.stats { display: flex; gap: 12px; flex-wrap: wrap; }
+.stats span { white-space: nowrap; }
+
+/* Center controls */
+.center-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 6px;
+}
+.direction-indicator {
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  background: var(--surface-alt);
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.direction-indicator .arrow-icon { color: var(--primary); }
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: background var(--transition), color var(--transition), transform var(--transition), border-color var(--transition);
+  white-space: nowrap;
+}
+.btn:hover { background: var(--surface-alt); color: var(--text); }
+.btn:active { transform: scale(0.96); }
+.btn svg { width: 16px; height: 16px; }
+
+.btn.primary {
+  background: var(--primary);
+  color: #fff;
+  padding: 12px 22px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.btn.primary:hover { background: var(--primary-hover); }
+.btn.primary:active { transform: scale(0.97); }
+.btn.primary:disabled {
+  background: #c7c9d3;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn.ghost {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+}
+.btn.ghost:hover { background: var(--surface-alt); border-color: var(--primary); color: var(--primary); }
+
+.btn.icon {
+  padding: 6px;
+  width: 32px; height: 32px;
+}
+
+.btn.swap {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  transition: transform var(--transition), color var(--transition), border-color var(--transition);
+}
+.btn.swap:hover { color: var(--primary); border-color: var(--primary); transform: rotate(180deg); }
+
+/* Toggle switch */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  user-select: none;
+}
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.toggle .switch {
+  width: 38px; height: 22px;
+  background: #d3d7e3;
+  border-radius: 999px;
+  position: relative;
+  transition: background var(--transition);
+}
+.toggle .switch::after {
+  content: '';
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 18px; height: 18px;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform var(--transition);
+  box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+.toggle input:checked + .switch { background: var(--primary); }
+.toggle input:checked + .switch::after { transform: translateX(16px); }
+.toggle input:focus-visible + .switch { outline: 3px solid var(--primary-ring); outline-offset: 2px; }
+
+/* History section */
+.history {
+  margin-top: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+.history-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.history-list {
+  max-height: 320px;
+  overflow-y: auto;
+}
+.history-item {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background var(--transition);
+  animation: itemIn 260ms ease both;
+}
+@keyframes itemIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.history-item:hover { background: var(--surface-alt); }
+.history-item:last-child { border-bottom: none; }
+.history-item .preview {
+  font-size: 0.88rem;
+  color: var(--text);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.history-item .preview.urdu {
+  font-family: var(--font-urdu);
+  direction: rtl;
+  text-align: right;
+  font-size: 1.05rem;
+  line-height: 1.8;
+}
+.history-item .meta {
+  font-size: 0.75rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+.history-item .delete-btn {
+  align-self: start;
+  background: transparent;
+  border: none;
+  color: var(--text-soft);
+  padding: 4px;
+  border-radius: 6px;
+  transition: color var(--transition), background var(--transition);
+}
+.history-item .delete-btn:hover { color: var(--danger); background: var(--danger-soft); }
+
+.history-empty {
+  padding: 28px 18px;
+  text-align: center;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+/* Footer */
+.footer {
+  text-align: center;
+  padding: 22px 16px 18px;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+}
+.footer .brand { font-weight: 600; color: var(--text-muted); }
+.footer .tagline { margin-top: 4px; letter-spacing: 0.5px; }
+
+/* Toast notifications */
+.toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 1000;
+  pointer-events: none;
+}
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  font-size: 0.9rem;
+  color: var(--text);
+  min-width: 240px;
+  max-width: 360px;
+  pointer-events: auto;
+  animation: toastIn 280ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toast.success { border-left-color: var(--success); }
+.toast.error { border-left-color: var(--danger); }
+.toast.warning { border-left-color: var(--warning); }
+.toast.out { animation: toastOut 220ms ease forwards; }
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes toastOut {
+  to { opacity: 0; transform: translateX(20px); }
+}
+
+/* Spinner */
+.spinner {
+  width: 18px; height: 18px;
+  border: 2.5px solid rgba(255,255,255,0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+}
+.spinner.dark {
+  border-color: rgba(79, 70, 229, 0.2);
+  border-top-color: var(--primary);
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Loading overlay on output panel */
+.loading-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(255,255,255,0.85);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  z-index: 5;
+  border-radius: var(--radius);
+}
+.loading-overlay.active { display: flex; }
+
+/* =========================================================
+   3. RESPONSIVE
+   ========================================================= */
+@media (max-width: 900px) {
+  .panels {
+    grid-template-columns: 1fr;
+  }
+  .center-controls {
+    flex-direction: row;
+    justify-content: center;
+    padding: 6px 0;
+  }
+  .direction-indicator { order: 1; }
+  .btn.swap { order: 2; }
+  .btn.primary { order: 3; }
+}
+
+@media (max-width: 560px) {
+  .app { padding: 14px 12px 28px; }
+  .translator-card { padding: 14px; }
+  .toolbar { padding: 10px; }
+  .panel-header, .panel-footer { padding: 10px 12px; }
+  textarea.text-input, .urdu-output { padding: 14px; font-size: 1rem; }
+  .urdu-output { font-size: 1.2rem; }
+  .history-item { grid-template-columns: 1fr; gap: 6px; }
+  .history-item .meta { order: -1; }
+  .btn.primary { width: 100%; padding: 14px; }
+  .toast-container { left: 12px; right: 12px; top: 12px; }
+  .toast { min-width: 0; max-width: 100%; }
+}
+
+/* =========================================================
+   4. REDUCED MOTION
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <!-- HEADER -->
+  <header class="header">
+    <h1>English <span class="arrow">→</span> Urdu Translator</h1>
+    <p>Translate English text into Urdu quickly and easily.</p>
+  </header>
+
+  <!-- TRANSLATOR CARD -->
+  <main class="translator-card" aria-label="Translator">
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="lang-label">
+        <span class="dot" aria-hidden="true"></span>
+        <span id="directionLabel">English → اردو</span>
+      </div>
+      <div class="toolbar-actions">
+        <label class="toggle" title="Automatically translate as you type">
+          <input type="checkbox" id="autoTranslateToggle" aria-label="Auto translate toggle">
+          <span class="switch" aria-hidden="true"></span>
+          <span>Auto Translate</span>
+        </label>
+        <button class="btn ghost" id="clearAllBtn" type="button" title="Clear all text and output">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          Clear All
+        </button>
+      </div>
+    </div>
+
+    <!-- Panels -->
+    <div class="panels">
+
+      <!-- English Panel -->
+      <section class="panel" aria-labelledby="englishLabel">
+        <div class="panel-header">
+          <span class="title" id="englishLabel">English</span>
+          <div class="panel-actions">
+            <button class="btn icon" id="pasteBtn" type="button" title="Paste from clipboard (Ctrl+V)" aria-label="Paste from clipboard">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+            </button>
+            <button class="btn icon" id="clearEnglishBtn" type="button" title="Clear English text" aria-label="Clear English text">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <label for="englishInput" class="sr-only" style="position:absolute;left:-9999px;">English input</label>
+          <textarea
+            id="englishInput"
+            class="text-input"
+            placeholder="Type or paste English text here..."
+            spellcheck="true"
+            autocomplete="off"
+            aria-describedby="englishStats"
+          ></textarea>
+        </div>
+        <div class="panel-footer">
+          <div class="stats" id="englishStats">
+            <span>Characters: <strong id="enChars">0</strong></span>
+            <span>Words: <strong id="enWords">0</strong></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center Controls -->
+      <div class="center-controls">
+        <div class="direction-indicator" aria-hidden="true">
+          <span id="directionText">English</span>
+          <svg class="arrow-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 5l7 7-7 7"/></svg>
+          <span id="directionTextTarget">اردو</span>
+        </div>
+        <button class="btn swap" id="swapBtn" type="button" title="Swap languages" aria-label="Swap languages">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+        </button>
+        <button class="btn primary" id="translateBtn" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12"/><path d="M9 3v2"/><path d="M5 9l4 8 4-8"/><path d="M14 14l4 4m0 0l4-4m-4 4V10"/></svg>
+          <span id="translateBtnLabel">Translate</span>
+        </button>
+      </div>
+
+      <!-- Urdu Panel -->
+      <section class="panel" aria-labelledby="urduLabel">
+        <div class="panel-header">
+          <span class="title" id="urduLabel">Urdu (اردو)</span>
+          <div class="panel-actions">
+            <button class="btn icon" id="copyBtn" type="button" title="Copy Urdu translation (Ctrl+Shift+C)" aria-label="Copy Urdu translation">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            </button>
+            <button class="btn icon" id="downloadBtn" type="button" title="Download Urdu translation" aria-label="Download Urdu translation">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+            </button>
+            <button class="btn icon" id="clearUrduBtn" type="button" title="Clear Urdu output" aria-label="Clear Urdu output">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="urduOutput" class="urdu-output empty" dir="rtl" lang="ur" aria-live="polite">
+            <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h12"/><path d="M9 3v2"/><path d="M5 9l4 8 4-8"/><path d="M14 14l4 4m0 0l4-4m-4 4V10"/></svg>
+            <span>Your Urdu translation will appear here.</span>
+          </div>
+          <div class="loading-overlay" id="loadingOverlay" role="status" aria-live="polite">
+            <span class="spinner dark" aria-hidden="true"></span>
+            <span>Translating...</span>
+          </div>
+        </div>
+        <div class="panel-footer">
+          <div class="stats" id="urduStats">
+            <span>Characters: <strong id="urChars">0</strong></span>
+            <span>Words: <strong id="urWords">0</strong></span>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- HISTORY -->
+  <section class="history" aria-label="Recent translations">
+    <div class="history-header">
+      <h2>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Recent Translations
+      </h2>
+      <button class="btn ghost" id="clearHistoryBtn" type="button" title="Clear all history">
+        Clear History
+      </button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty" id="historyEmpty">No recent translations yet.</div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="brand">English → Urdu Translator</div>
+    <div class="tagline">Fast • Simple • Responsive</div>
+  </footer>
+
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+/* =========================================================
+   TRANSLATION API CONFIGURATION
+   ---------------------------------------------------------
+   Default: MyMemory Translation API (free, no key required,
+   supports English → Urdu). Works directly from the browser.
+
+   To use a different provider, change TRANSLATION_API_URL
+   and (optionally) API_KEY below, and adjust `callTranslationAPI`
+   to match your provider's request/response format.
+
+   SECURITY NOTE: Any API key embedded here is visible to the
+   browser user. For production, route requests through a
+   secure backend proxy and keep secrets server-side.
+   ========================================================= */
+const CONFIG = {
+  // MyMemory — free public endpoint, no key needed for light usage.
+  TRANSLATION_API_URL: 'https://api.mymemory.translated.net/get',
+  API_KEY: '', // Optional — leave empty for MyMemory.
+  SOURCE_LANG: 'en',
+  TARGET_LANG: 'ur',
+  MAX_HISTORY: 20,
+  DEBOUNCE_MS: 800,
+  REQUEST_TIMEOUT_MS: 12000
+};
+
+/* =========================================================
+   DOM REFERENCES
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+
+const els = {
+  englishInput: $('englishInput'),
+  urduOutput: $('urduOutput'),
+  translateBtn: $('translateBtn'),
+  translateBtnLabel: $('translateBtnLabel'),
+  swapBtn: $('swapBtn'),
+  copyBtn: $('copyBtn'),
+  pasteBtn: $('pasteBtn'),
+  downloadBtn: $('downloadBtn'),
+  clearEnglishBtn: $('clearEnglishBtn'),
+  clearUrduBtn: $('clearUrduBtn'),
+  clearAllBtn: $('clearAllBtn'),
+  clearHistoryBtn: $('clearHistoryBtn'),
+  autoTranslateToggle: $('autoTranslateToggle'),
+  loadingOverlay: $('loadingOverlay'),
+  enChars: $('enChars'),
+  enWords: $('enWords'),
+  urChars: $('urChars'),
+  urWords: $('urWords'),
+  historyList: $('historyList'),
+  historyEmpty: $('historyEmpty'),
+  toastContainer: $('toastContainer'),
+  directionLabel: $('directionLabel'),
+  directionText: $('directionText'),
+  directionTextTarget: $('directionTextTarget'),
+  englishLabel: $('englishLabel'),
+  urduLabel: $('urduLabel')
+};
+
+/* =========================================================
+   STATE
+   ========================================================= */
+const state = {
+  isTranslating: false,
+  swapped: false, // whether languages are currently swapped
+  history: []
+};
+
+/* =========================================================
+   UTILITIES
+   ========================================================= */
+function countWords(text) {
+  if (!text || !text.trim()) return 0;
+  // Split on whitespace; works for both Latin and Urdu scripts.
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function debounce(fn, wait) {
+  let t;
+  return function (...args) {
+    clearTimeout(t);
+    t = setTimeout(() => fn.apply(this, args), wait);
+  };
+}
+
+function escapeForFilename(s) {
+  return s.replace(/[^a-z0-9\-_]+/gi, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'translation';
+}
+
+function formatDate(iso) {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  } catch { return ''; }
+}
+
+/* =========================================================
+   TOAST NOTIFICATIONS
+   ========================================================= */
+function toast(message, type = 'info', duration = 2800) {
+  const node = document.createElement('div');
+  node.className = `toast ${type}`;
+  node.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  // Use textContent for safety — never innerHTML with user content.
+  node.textContent = message;
+  els.toastContainer.appendChild(node);
+  setTimeout(() => {
+    node.classList.add('out');
+    setTimeout(() => node.remove(), 240);
+  }, duration);
+}
+
+/* =========================================================
+   STATS UPDATE
+   ========================================================= */
+function updateEnglishStats() {
+  const text = els.englishInput.value;
+  els.enChars.textContent = text.length;
+  els.enWords.textContent = countWords(text);
+}
+
+function updateUrduStats(text) {
+  const t = text ?? els.urduOutput.textContent;
+  els.urChars.textContent = t.length;
+  els.urWords.textContent = countWords(t);
+}
+
+/* =========================================================
+   TRANSLATION ENGINE
+   ---------------------------------------------------------
+   Default implementation uses MyMemory. Swap CONFIG values
+   and rewrite the body of this function for other providers.
+   ========================================================= */
+async function callTranslationAPI(text, fromLang, toLang) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), CONFIG.REQUEST_TIMEOUT_MS);
+
+  try {
+    if (fromLang === 'en' && toLang === 'ur') {
+      // MyMemory: English → Urdu
+      const params = new URLSearchParams({
+        q: text,
+        langpair: `${fromLang}|${toLang}`
+      });
+      if (CONFIG.API_KEY) params.set('de', CONFIG.API_KEY);
+
+      const res = await fetch(`${CONFIG.TRANSLATION_API_URL}?${params.toString()}`, {
+        method: 'GET',
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        if (res.status === 429) throw new Error('RATE_LIMIT');
+        throw new Error('NETWORK');
+      }
+
+      const data = await res.json();
+      if (!data || data.responseStatus !== 200 || !data.responseData) {
+        throw new Error('INVALID_RESPONSE');
+      }
+      const translated = (data.responseData.translatedText || '').trim();
+      if (!translated) throw new Error('EMPTY_RESULT');
+      return translated;
+    }
+
+    if (fromLang === 'ur' && toLang === 'en') {
+      // Reverse direction — MyMemory also supports it.
+      const params = new URLSearchParams({
+        q: text,
+        langpair: `${fromLang}|${toLang}`
+      });
+      if (CONFIG.API_KEY) params.set('de', CONFIG.API_KEY);
+
+      const res = await fetch(`${CONFIG.TRANSLATION_API_URL}?${params.toString()}`, {
+        method: 'GET',
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+
+      if (!res.ok) {
+        if (res.status === 429) throw new Error('RATE_LIMIT');
+        throw new Error('NETWORK');
+      }
+      const data = await res.json();
+      if (!data || data.responseStatus !== 200 || !data.responseData) {
+        throw new Error('INVALID_RESPONSE');
+      }
+      const translated = (data.responseData.translatedText || '').trim();
+      if (!translated) throw new Error('EMPTY_RESULT');
+      return translated;
+    }
+
+    throw new Error('UNSUPPORTED_PAIR');
+  } catch (err) {
+    clearTimeout(timeoutId);
+    if (err.name === 'AbortError') throw new Error('TIMEOUT');
+    throw err;
+  }
+}
+
+function friendlyErrorMessage(code) {
+  switch (code) {
+    case 'RATE_LIMIT':
+      return 'Translation service is rate-limited. Please wait a moment and try again.';
+    case 'NETWORK':
+      return 'Unable to reach the translation service. Check your internet connection.';
+    case 'TIMEOUT':
+      return 'The translation request took too long. Please try again.';
+    case 'INVALID_RESPONSE':
+      return 'Received an unexpected response from the translation service.';
+    case 'EMPTY_RESULT':
+      return 'The translation service returned an empty result.';
+    case 'UNSUPPORTED_PAIR':
+      return 'This language pair is not supported by the configured translation service.';
+    case 'MISSING_API':
+      return 'Translation service is not configured. Please set a valid API endpoint.';
+    default:
+      return 'Something went wrong while translating. Please try again.';
+  }
+}
+
+/* =========================================================
+   MAIN TRANSLATE FLOW
+   ========================================================= */
+async function translate() {
+  if (state.isTranslating) return;
+
+  const sourceText = els.englishInput.value.trim();
+  if (!sourceText) {
+    toast('Please enter some English text to translate.', 'warning');
+    els.englishInput.focus();
+    return;
+  }
+
+  if (!CONFIG.TRANSLATION_API_URL) {
+    toast(friendlyErrorMessage('MISSING_API'), 'error');
+    return;
+  }
+
+  const fromLang = state.swapped ? CONFIG.TARGET_LANG : CONFIG.SOURCE_LANG;
+  const toLang   = state.swapped ? CONFIG.SOURCE_LANG : CONFIG.TARGET_LANG;
+
+  state.isTranslating = true;
+  els.translateBtn.disabled = true;
+  els.translateBtnLabel.textContent = 'Translating';
+  // Insert spinner next to label
+  const spinner = document.createElement('span');
+  spinner.className = 'spinner';
+  spinner.setAttribute('aria-hidden', 'true');
+  els.translateBtn.prepend(spinner);
+
+  els.loadingOverlay.classList.add('active');
+
+  try {
+    const translated = await callTranslationAPI(sourceText, fromLang, toLang);
+    renderUrduOutput(translated);
+    updateUrduStats(translated);
+    addHistoryItem(sourceText, translated, fromLang, toLang);
+    toast('Translation complete.', 'success', 1800);
+  } catch (err) {
+    console.error('Translation error:', err);
+    toast(friendlyErrorMessage(err.message), 'error', 4000);
+  } finally {
+    state.isTranslating = false;
+    els.translateBtn.disabled = false;
+    els.translateBtnLabel.textContent = 'Translate';
+    if (spinner.parentNode) spinner.remove();
+    els.loadingOverlay.classList.remove('active');
+  }
+}
+
+function renderUrduOutput(text) {
+  els.urduOutput.classList.remove('empty');
+  // Clear previous content safely
+  while (els.urduOutput.firstChild) els.urduOutput.removeChild(els.urduOutput.firstChild);
+  els.urduOutput.textContent = text;
+
+  // Adjust direction & lang based on current orientation
+  if (state.swapped) {
+    els.urduOutput.setAttribute('dir', 'ltr');
+    els.urduOutput.setAttribute('lang', 'en');
+    els.urduOutput.style.fontFamily = '';
+  } else {
+    els.urduOutput.setAttribute('dir', 'rtl');
+    els.urduOutput.setAttribute('lang', 'ur');
+    els.urduOutput.style.fontFamily = "var(--font-urdu)";
+  }
+}
+
+function clearUrduOutput() {
+  while (els.urduOutput.firstChild) els.urduOutput.removeChild(els.urduOutput.firstChild);
+  els.urduOutput.classList.add('empty');
+  const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  icon.setAttribute('width', '44');
+  icon.setAttribute('height', '44');
+  icon.setAttribute('viewBox', '0 0 24 24');
+  icon.setAttribute('fill', 'none');
+  icon.setAttribute('stroke', 'currentColor');
+  icon.setAttribute('stroke-width', '1.5');
+  icon.setAttribute('stroke-linecap', 'round');
+  icon.setAttribute('stroke-linejoin', 'round');
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = '<path d="M3 5h12"/><path d="M9 3v2"/><path d="M5 9l4 8 4-8"/><path d="M14 14l4 4m0 0l4-4m-4 4V10"/>';
+  const span = document.createElement('span');
+  span.textContent = 'Your Urdu translation will appear here.';
+  els.urduOutput.appendChild(icon);
+  els.urduOutput.appendChild(span);
+  updateUrduStats('');
+}
+
+/* =========================================================
+   CLIPBOARD FUNCTIONS
+   ========================================================= */
+async function copyUrdu() {
+  const text = els.urduOutput.classList.contains('empty') ? '' : els.urduOutput.textContent;
+  if (!text) {
+    toast('Nothing to copy yet.', 'warning');
+    return;
+  }
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      // Fallback for non-secure contexts
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    const original = els.copyBtn.getAttribute('title');
+    els.copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>';
+    els.copyBtn.style.color = 'var(--success)';
+    toast('Copied ✓', 'success', 1600);
+    setTimeout(() => {
+      els.copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      els.copyBtn.style.color = '';
+      els.copyBtn.setAttribute('title', original);
+    }, 1600);
+  } catch (err) {
+    console.error(err);
+    toast('Unable to access clipboard. Please copy manually.', 'error');
+  }
+}
+
+async function pasteIntoEnglish() {
+  try {
+    let text = '';
+    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.readText) {
+      text = await navigator.clipboard.readText();
+    } else {
+      toast('Clipboard access requires a secure context or manual paste (Ctrl+V).', 'warning');
+      els.englishInput.focus();
+      return;
+    }
+    if (!text) {
+      toast('Clipboard is empty.', 'warning');
+      return;
+    }
+    els.englishInput.value = text;
+    updateEnglishStats();
+    toast('Pasted from clipboard.', 'success', 1600);
+    if (els.autoTranslateToggle.checked) debouncedTranslate();
+  } catch (err) {
+    console.error(err);
+    toast('Clipboard permission denied. Please paste manually.', 'error');
+  }
+}
+
+/* =========================================================
+   DOWNLOAD FUNCTIONALITY
+   ========================================================= */
+function downloadUrdu() {
+  const text = els.urduOutput.classList.contains('empty') ? '' : els.urduOutput.textContent;
+  if (!text) {
+    toast('Nothing to download yet.', 'warning');
+    return;
+  }
+  // Use UTF-8 BOM to ensure Urdu characters render correctly in some editors.
+  const bom = '\uFEFF';
+  const blob = new Blob([bom + text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `english-to-urdu-translation-${stamp}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Downloaded.', 'success', 1600);
+}
+
+/* =========================================================
+   HISTORY / LOCALSTORAGE
+   ========================================================= */
+const HISTORY_KEY = 'en_ur_translator_history_v1';
+const AUTO_KEY = 'en_ur_translator_auto_v1';
+
+function loadHistory() {
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch { return []; }
+}
+
+function saveHistory() {
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history.slice(0, CONFIG.MAX_HISTORY)));
+  } catch (err) {
+    console.warn('Could not save history:', err);
+  }
+}
+
+function addHistoryItem(source, translated, fromLang, toLang) {
+  const item = {
+    id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+    source,
+    translated,
+    fromLang,
+    toLang,
+    at: new Date().toISOString()
+  };
+  state.history.unshift(item);
+  state.history = state.history.slice(0, CONFIG.MAX_HISTORY);
+  saveHistory();
+  renderHistory();
+}
+
+function renderHistory() {
+  // Clear list (keep empty message)
+  const existing = els.historyList.querySelectorAll('.history-item');
+  existing.forEach(n => n.remove());
+
+  if (state.history.length === 0) {
+    els.historyEmpty.style.display = '';
+    return;
+  }
+  els.historyEmpty.style.display = 'none';
+
+  state.history.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'history-item';
+    row.setAttribute('role', 'button');
+    row.setAttribute('tabindex', '0');
+    row.title = 'Click to restore this translation';
+
+    const src = document.createElement('div');
+    src.className = 'preview';
+    src.textContent = item.source.length > 120 ? item.source.slice(0, 120) + '…' : item.source;
+
+    const tgt = document.createElement('div');
+    tgt.className = 'preview urdu';
+    tgt.textContent = item.translated.length > 120 ? item.translated.slice(0, 120) + '…' : item.translated;
+    if (item.toLang === 'en') {
+      tgt.classList.remove('urdu');
+      tgt.style.direction = 'ltr';
+      tgt.style.textAlign = 'left';
+      tgt.style.fontFamily = '';
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    meta.textContent = formatDate(item.at);
+
+    const del = document.createElement('button');
+    del.className = 'delete-btn';
+    del.type = 'button';
+    del.title = 'Delete this entry';
+    del.setAttribute('aria-label', 'Delete this translation entry');
+    del.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>';
+
+    const restore = () => restoreHistoryItem(item);
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.delete-btn')) return;
+      restore();
+    });
+    row.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        restore();
+      }
+    });
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      deleteHistoryItem(item.id);
+    });
+
+    row.appendChild(src);
+    row.appendChild(tgt);
+    row.appendChild(meta);
+    row.appendChild(del);
+    els.historyList.appendChild(row);
+  });
+}
+
+function restoreHistoryItem(item) {
+  // Align swap state with the history item's direction
+  const shouldBeSwapped = (item.fromLang === CONFIG.TARGET_LANG && item.toLang === CONFIG.SOURCE_LANG);
+  if (shouldBeSwapped !== state.swapped) applySwap(false); // don't re-translate
+
+  els.englishInput.value = item.source;
+  updateEnglishStats();
+  renderUrduOutput(item.translated);
+  updateUrduStats(item.translated);
+  toast('Translation restored.', 'success', 1600);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteHistoryItem(id) {
+  state.history = state.history.filter(i => i.id !== id);
+  saveHistory();
+  renderHistory();
+}
+
+function clearHistory() {
+  if (state.history.length === 0) {
+    toast('History is already empty.', 'info');
+    return;
+  }
+  if (!confirm('Clear all translation history?')) return;
+  state.history = [];
+  saveHistory();
+  renderHistory();
+  toast('History cleared.', 'success');
+}
+
+/* =========================================================
+   SWAP LANGUAGES
+   ========================================================= */
+function applySwap(doTranslate) {
+  state.swapped = !state.swapped;
+
+  if (state.swapped) {
+    els.englishLabel.textContent = 'Urdu (اردو)';
+    els.urduLabel.textContent = 'English';
+    els.directionLabel.textContent = 'اردو → English';
+    els.directionText.textContent = 'اردو';
+    els.directionTextTarget.textContent = 'English';
+    els.englishInput.placeholder = 'Type or paste Urdu text here... / یہاں اردو متن لکھیں...';
+    els.englishInput.setAttribute('dir', 'rtl');
+    els.englishInput.setAttribute('lang', 'ur');
+    els.englishInput.style.fontFamily = 'var(--font-urdu)';
+    els.englishInput.style.fontSize = '1.25rem';
+    els.englishInput.style.lineHeight = '2';
+  } else {
+    els.englishLabel.textContent = 'English';
+    els.urduLabel.textContent = 'Urdu (اردو)';
+    els.directionLabel.textContent = 'English → اردو';
+    els.directionText.textContent = 'English';
+    els.directionTextTarget.textContent = 'اردو';
+    els.englishInput.placeholder = 'Type or paste English text here...';
+    els.englishInput.setAttribute('dir', 'ltr');
+    els.englishInput.setAttribute('lang', 'en');
+    els.englishInput.style.fontFamily = '';
+    els.englishInput.style.fontSize = '';
+    els.englishInput.style.lineHeight = '';
+  }
+
+  // Swap the textarea contents
+  const currentInput = els.englishInput.value;
+  const currentOutput = els.urduOutput.classList.contains('empty') ? '' : els.urduOutput.textContent;
+  els.englishInput.value = currentOutput;
+  updateEnglishStats();
+  if (currentInput) {
+    renderUrduOutput(currentInput);
+    updateUrduStats(currentInput);
+  } else {
+    clearUrduOutput();
+  }
+
+  if (doTranslate && els.englishInput.value.trim()) {
+    translate();
+  }
+}
+
+/* =========================================================
+   CLEAR ACTIONS
+   ========================================================= */
+function clearEnglish() {
+  if (els.englishInput.value.length > 200) {
+    if (!confirm('Clear the English input? This cannot be undone.')) return;
+  }
+  els.englishInput.value = '';
+  updateEnglishStats();
+  els.englishInput.focus();
+}
+
+function clearUrdu() {
+  const current = els.urduOutput.classList.contains('empty') ? '' : els.urduOutput.textContent;
+  if (current.length > 200) {
+    if (!confirm('Clear the Urdu output? This cannot be undone.')) return;
+  }
+  clearUrduOutput();
+}
+
+function clearAll() {
+  const hasContent = els.englishInput.value.trim() ||
+    (!els.urduOutput.classList.contains('empty') && els.urduOutput.textContent.trim());
+  if (hasContent && (els.englishInput.value.length + (els.urduOutput.textContent?.length || 0)) > 200) {
+    if (!confirm('Clear all text? This cannot be undone.')) return;
+  }
+  els.englishInput.value = '';
+  updateEnglishStats();
+  clearUrduOutput();
+  els.englishInput.focus();
+}
+
+/* =========================================================
+   AUTO TRANSLATE
+   ========================================================= */
+const debouncedTranslate = debounce(() => {
+  if (els.englishInput.value.trim()) translate();
+}, CONFIG.DEBOUNCE_MS);
+
+function onAutoToggleChange() {
+  try {
+    localStorage.setItem(AUTO_KEY, els.autoTranslateToggle.checked ? '1' : '0');
+  } catch {}
+  if (els.autoTranslateToggle.checked && els.englishInput.value.trim()) {
+    debouncedTranslate();
+  }
+}
+
+function loadAutoPreference() {
+  try {
+    const v = localStorage.getItem(AUTO_KEY);
+    if (v === '1') els.autoTranslateToggle.checked = true;
+  } catch {}
+}
+
+/* =========================================================
+   EVENT LISTENERS
+   ========================================================= */
+function bindEvents() {
+  els.translateBtn.addEventListener('click', translate);
+
+  els.englishInput.addEventListener('input', () => {
+    updateEnglishStats();
+    if (els.autoTranslateToggle.checked) debouncedTranslate();
+  });
+
+  els.copyBtn.addEventListener('click', copyUrdu);
+  els.pasteBtn.addEventListener('click', pasteIntoEnglish);
+  els.downloadBtn.addEventListener('click', downloadUrdu);
+  els.clearEnglishBtn.addEventListener('click', clearEnglish);
+  els.clearUrduBtn.addEventListener('click', clearUrdu);
+  els.clearAllBtn.addEventListener('click', clearAll);
+  els.clearHistoryBtn.addEventListener('click', clearHistory);
+  els.swapBtn.addEventListener('click', () => applySwap(true));
+  els.autoTranslateToggle.addEventListener('change', onAutoToggleChange);
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    const isMac = navigator.platform.toLowerCase().includes('mac');
+    const mod = isMac ? e.metaKey : e.ctrlKey;
+
+    // Ctrl/Cmd + Enter → Translate
+    if (mod && e.key === 'Enter') {
+      e.preventDefault();
+      translate();
+      return;
+    }
+    // Ctrl/Cmd + Shift + C → Copy Urdu
+    if (mod && e.shiftKey && (e.key === 'C' || e.key === 'c')) {
+      // Only intercept when not actively selecting text in an input
+      const sel = window.getSelection().toString();
+      if (!sel) {
+        e.preventDefault();
+        copyUrdu();
+      }
+      return;
+    }
+    // Escape → dismiss toasts
+    if (e.key === 'Escape') {
+      const toasts = els.toastContainer.querySelectorAll('.toast');
+      toasts.forEach(t => t.remove());
+    }
+  });
+}
+
+/* =========================================================
+   INITIALIZATION
+   ========================================================= */
+function init() {
+  state.history = loadHistory();
+  renderHistory();
+  loadAutoPreference();
+  updateEnglishStats();
+  clearUrduOutput(); // set initial empty state
+  bindEvents();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>
